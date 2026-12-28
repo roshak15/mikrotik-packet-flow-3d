@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MikroTik hAP ax² — Interaktivní 3D Packet Flow (RouterOS v7)</title>
   <meta name="description" content="Interaktivní 3D simulace RouterOS v7 Packet Flow na rozebíratelném modelu MikroTik hAP ax² (C52iG-5HaxD2HaxD-TC) se synchronizovaným SVG diagramem a HUD inspektorem." />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
   <script type="importmap">
     {
       "imports": {
@@ -17,9 +17,13 @@
 </head>
 <body>
   <div id="app">
+    <!-- 3D Viewport (Desktop: Left ~60%, Mobile Portrait: Top ~55%) -->
     <div id="viewport-wrap">
       <canvas id="scene-canvas" aria-label="Interaktivní 3D scéna MikroTik hAP ax² Packet Flow"></canvas>
       <div id="labels-layer" aria-hidden="true"></div>
+      <div id="packet-badge-layer" aria-hidden="true">
+        <div id="packet-badge" class="packet-badge hidden"></div>
+      </div>
       <div id="debug-labels-layer" class="hidden" aria-hidden="true"></div>
 
       <!-- Topbar -->
@@ -34,7 +38,7 @@
         <div class="topbar-actions">
           <span id="debug-badge" class="badge-debug hidden">DEBUG ANCHORS</span>
           <button id="btn-autofocus" class="btn-chip active" type="button" aria-pressed="true" title="Automatické sledování kamery za paketem">Auto-Focus</button>
-          <button id="btn-reset-view" class="btn-chip" type="button" title="Resetovat kameru a rozložení">Reset</button>
+          <button id="btn-reset-view" class="btn-chip" type="button" title="Resetovat kameru a odemknout rozložení">Reset</button>
         </div>
       </header>
 
@@ -50,20 +54,210 @@
       </div>
     </div>
 
-    <!-- Side / Bottom Educational Panel -->
+    <!-- Side / Bottom Educational Panel (Desktop: Right 460px, Mobile Portrait: Bottom 45%) -->
     <aside id="control-panel" class="panel glass">
       <div class="panel-header">
-        <div>
+        <div class="panel-title-wrap">
           <h2>RouterOS v7 Packet Flow</h2>
-          <p class="panel-sub" id="panel-status">Milník A: Kotvy a 3D kostra připraveny</p>
+          <p class="panel-sub" id="scenario-subtitle">Vyber scénář níže</p>
         </div>
-        <button id="btn-panel-collapse" class="btn-icon mobile-only" type="button" aria-label="Sbalit nebo rozbalit panel">▾</button>
+        <div class="panel-header-actions">
+          <button id="btn-hw-offload" class="btn-hw hidden" type="button" aria-pressed="true" title="Přepnout L2 HW Offload na switch čipu IPQ-6010">
+            <span class="hw-dot"></span>
+            <span id="hw-offload-label">HW Offload: ON</span>
+          </button>
+          <button id="btn-panel-collapse" class="btn-icon mobile-only" type="button" aria-label="Sbalit nebo rozbalit panel">▾</button>
+        </div>
       </div>
-      <div id="panel-body" class="panel-body">
-        <div class="placeholder-note">
-          Scénáře, interaktivní SVG diagram a Packet Inspector HUD budou doplněny v Milníku C.
-          Pro vizuální kontrolu kotev a normál otevři URL s <code>?debug=anchors</code>.
+
+      <!-- Scenario Tabs -->
+      <div id="scenario-tabs" class="scenario-tabs" role="tablist" aria-label="Scénáře Packet Flow"></div>
+
+      <!-- Transport & Stepping Controls -->
+      <div class="transport-bar">
+        <div class="transport-left">
+          <button id="btn-play" class="btn-transport btn-primary" type="button">▶ Přehrát</button>
+          <button id="btn-prev" class="btn-transport" type="button" title="Krok zpět">◀ Zpět</button>
+          <button id="btn-next" class="btn-transport" type="button" title="Krok vpřed">Vpřed ▶</button>
         </div>
+        <div class="transport-right">
+          <span id="step-counter" class="step-counter">1 / 1</span>
+          <div class="speed-group" role="group" aria-label="Rychlost přehrávání">
+            <button class="btn-speed" type="button" data-speed="0.5">0.5×</button>
+            <button class="btn-speed active" type="button" data-speed="1">1×</button>
+            <button class="btn-speed" type="button" data-speed="2">2×</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-body" class="panel-body">
+        <!-- Interactive RouterOS v7 Packet Flow SVG Diagram -->
+        <section class="svg-card">
+          <div class="svg-card-head">
+            <span class="section-label">Interaktivní diagram (klikni na blok pro skok)</span>
+            <button id="btn-svg-fit" class="btn-tiny" type="button" aria-pressed="false" title="Přepnout mezi přiblížením na aktivní blok a celým diagramem">Celý diagram</button>
+          </div>
+          <div class="svg-wrap">
+            <svg id="flow-svg" viewBox="0 0 760 400" role="img" aria-label="RouterOS v7 Packet Flow Diagram">
+              <defs>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                </marker>
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e" />
+                </marker>
+              </defs>
+
+              <!-- Background Zone Boxes -->
+              <rect x="8" y="10" width="744" height="114" rx="12" class="svg-zone svg-zone-hw" />
+              <text x="20" y="27" class="svg-zone-title">L1 / L2 SWITCH &amp; BRIDGE (QCA8075 PHY + IPQ-6010 PPE)</text>
+
+              <rect x="8" y="136" width="744" height="254" rx="12" class="svg-zone svg-zone-cpu" />
+              <text x="20" y="154" class="svg-zone-title">L3 ROUTEROS v7 KERNEL (IPQ-6010 4× ARM CPU)</text>
+
+              <!-- Static Flow Connectors -->
+              <g class="svg-edges">
+                <path id="edge-phyin-bridge" d="M 134 74 L 182 74" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <path id="edge-bridge-hwoff" d="M 332 74 L 384 74" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <path id="edge-hwoff-phyout" d="M 556 74 L 616 74" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <!-- Bridge -> Prerouting (L2 -> L3) -->
+                <path id="edge-bridge-pre" d="M 257 104 L 257 132 L 108 132 L 108 168" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <!-- Phy In -> Prerouting direct (WAN ether1 outside bridge) -->
+                <path id="edge-phyin-pre" d="M 78 104 L 78 168" class="svg-edge svg-edge-dashed" marker-end="url(#arrow-muted)" />
+                <!-- Prerouting -> Routing Decision -->
+                <path id="edge-pre-route" d="M 196 204 L 236 204" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <!-- Routing Decision -> Input -> Local -->
+                <path id="edge-route-input" d="M 306 234 L 306 254 L 180 254 L 180 278" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <path id="edge-input-local" d="M 248 310 L 296 310" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <!-- Local -> Output -> Postrouting -->
+                <path id="edge-local-output" d="M 464 310 L 512 310" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <path id="edge-output-post" d="M 624 278 L 624 252 L 660 252 L 660 238" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <!-- Local -> Routing Decision (Output origin) -->
+                <path id="edge-local-route" d="M 380 278 L 380 254 L 326 254 L 326 234" class="svg-edge svg-edge-dashed" marker-end="url(#arrow-muted)" />
+                <!-- Routing Decision -> Forward -> Postrouting -->
+                <path id="edge-route-forward" d="M 376 204 L 414 204" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <path id="edge-forward-post" d="M 552 204 L 584 204" class="svg-edge" marker-end="url(#arrow-muted)" />
+                <!-- Postrouting -> Physical Out -->
+                <path id="edge-post-phyout" d="M 678 168 L 678 104" class="svg-edge" marker-end="url(#arrow-muted)" />
+              </g>
+
+              <!-- Interactive Clickable Nodes -->
+              <g class="svg-node" id="svg-phy-in" data-svg-node="svg-phy-in" data-cx="78" data-cy="74">
+                <rect x="22" y="44" width="112" height="60" rx="10" />
+                <text x="78" y="68" class="node-title">Physical In</text>
+                <text x="78" y="86" class="node-sub">RJ45 • QCA8075</text>
+              </g>
+
+              <g class="svg-node" id="svg-bridge-dec" data-svg-node="svg-bridge-dec" data-cx="257" data-cy="74">
+                <rect x="182" y="44" width="150" height="60" rx="10" />
+                <text x="257" y="68" class="node-title">Bridge / Switch</text>
+                <text x="257" y="86" class="node-sub">L2 Decision (FDB)</text>
+              </g>
+
+              <g class="svg-node svg-node-hw" id="svg-hw-offload" data-svg-node="svg-hw-offload" data-cx="470" data-cy="74">
+                <rect x="384" y="44" width="172" height="60" rx="10" />
+                <text x="470" y="68" class="node-title">HW Offload (PPE)</text>
+                <text x="470" y="86" class="node-sub">IPQ-6010 Switch • CPU ~0%</text>
+              </g>
+
+              <g class="svg-node" id="svg-phy-out" data-svg-node="svg-phy-out" data-cx="678" data-cy="74">
+                <rect x="616" y="44" width="124" height="60" rx="10" />
+                <text x="678" y="68" class="node-title">Physical Out</text>
+                <text x="678" y="86" class="node-sub">QCA8075 • RJ45</text>
+              </g>
+
+              <g class="svg-node" id="svg-prerouting" data-svg-node="svg-prerouting" data-cx="108" data-cy="204">
+                <rect x="20" y="168" width="176" height="72" rx="10" />
+                <text x="108" y="191" class="node-title">Prerouting</text>
+                <text x="108" y="209" class="node-sub">Raw → Conntrack</text>
+                <text x="108" y="224" class="node-sub">Mangle → DST-NAT</text>
+              </g>
+
+              <g class="svg-node" id="svg-routing-dec" data-svg-node="svg-routing-dec" data-cx="306" data-cy="204">
+                <rect x="236" y="174" width="140" height="60" rx="10" />
+                <text x="306" y="198" class="node-title">Routing Decision</text>
+                <text x="306" y="216" class="node-sub">FIB / Route Table</text>
+              </g>
+
+              <g class="svg-node" id="svg-forward" data-svg-node="svg-forward" data-cx="483" data-cy="204">
+                <rect x="414" y="172" width="138" height="64" rx="10" />
+                <text x="483" y="196" class="node-title">Forward</text>
+                <text x="483" y="215" class="node-sub">Mangle → Filter</text>
+              </g>
+
+              <g class="svg-node" id="svg-postrouting" data-svg-node="svg-postrouting" data-cx="662" data-cy="204">
+                <rect x="584" y="168" width="156" height="72" rx="10" />
+                <text x="662" y="192" class="node-title">Postrouting</text>
+                <text x="662" y="210" class="node-sub">Mangle → SRC-NAT</text>
+                <text x="662" y="225" class="node-sub">(Masquerade)</text>
+              </g>
+
+              <g class="svg-node" id="svg-input" data-svg-node="svg-input" data-cx="166" data-cy="310">
+                <rect x="84" y="278" width="164" height="64" rx="10" />
+                <text x="166" y="303" class="node-title">Input</text>
+                <text x="166" y="321" class="node-sub">Mangle → Filter</text>
+              </g>
+
+              <g class="svg-node svg-node-local" id="svg-local" data-svg-node="svg-local" data-cx="380" data-cy="310">
+                <rect x="296" y="278" width="168" height="64" rx="10" />
+                <text x="380" y="302" class="node-title">Local RouterOS</text>
+                <text x="380" y="320" class="node-sub">WinBox • DNS • NTP</text>
+              </g>
+
+              <g class="svg-node" id="svg-output" data-svg-node="svg-output" data-cx="596" data-cy="310">
+                <rect x="512" y="278" width="168" height="64" rx="10" />
+                <text x="596" y="302" class="node-title">Output</text>
+                <text x="596" y="320" class="node-sub">Raw → Conntrack → Filter</text>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Packet Inspector HUD Card -->
+        <section class="hud-card" id="hud-card">
+          <div class="hud-top">
+            <span id="hud-step-badge" class="hud-badge">Krok 1</span>
+            <span id="hud-path-pill" class="hud-pill">—</span>
+          </div>
+          <h3 id="hud-title" class="hud-title">Načítání scénáře…</h3>
+          <p id="hud-desc" class="hud-desc"></p>
+
+          <div class="hud-grid">
+            <div class="hud-cell">
+              <span class="hud-k">SRC IP:Port</span>
+              <span id="hud-src" class="hud-v mono">—</span>
+            </div>
+            <div class="hud-cell">
+              <span class="hud-k">DST IP:Port</span>
+              <span id="hud-dst" class="hud-v mono">—</span>
+            </div>
+            <div class="hud-cell">
+              <span class="hud-k">In / Out Interface</span>
+              <span id="hud-ifaces" class="hud-v mono">—</span>
+            </div>
+            <div class="hud-cell">
+              <span class="hud-k">Conntrack State</span>
+              <span id="hud-conntrack" class="hud-v mono">—</span>
+            </div>
+            <div class="hud-cell hud-cell-wide">
+              <span class="hud-k">Hardwarová cesta &amp; CPU Load</span>
+              <span id="hud-hwpath" class="hud-v">—</span>
+            </div>
+          </div>
+
+          <div id="hud-note" class="hud-note"></div>
+
+          <div class="cli-box">
+            <div class="cli-head">
+              <span>RouterOS v7 CLI</span>
+              <button id="btn-copy-cli" class="btn-tiny" type="button">Kopírovat</button>
+            </div>
+            <pre><code id="hud-cli"></code></pre>
+          </div>
+        </section>
       </div>
     </aside>
 
@@ -71,8 +265,8 @@
     <div id="loading-overlay">
       <div class="loader-card">
         <div class="spinner"></div>
-        <div class="loader-title">Načítám 3D scénu…</div>
-        <div class="loader-sub">MikroTik hAP ax² + síťové kotvy</div>
+        <div class="loader-title">Načítám 3D Packet Flow…</div>
+        <div class="loader-sub">MikroTik hAP ax² + 4 dioramové modely + scénáře</div>
         <div class="progress-track">
           <div id="progress-fill" class="progress-fill"></div>
         </div>
@@ -81,6 +275,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>
