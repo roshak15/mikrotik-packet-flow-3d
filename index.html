@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MikroTik hAP ax² — Interaktivní 3D Packet Flow (RouterOS v7)</title>
+  <meta name="description" content="Interaktivní 3D simulace RouterOS v7 Packet Flow na rozebíratelném modelu MikroTik hAP ax² (C52iG-5HaxD2HaxD-TC) se synchronizovaným SVG diagramem a HUD inspektorem." />
+  <link rel="stylesheet" href="styles.css?v=1" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="viewport-wrap">
+      <canvas id="scene-canvas" aria-label="Interaktivní 3D scéna MikroTik hAP ax² Packet Flow"></canvas>
+      <div id="labels-layer" aria-hidden="true"></div>
+      <div id="debug-labels-layer" class="hidden" aria-hidden="true"></div>
+
+      <!-- Topbar -->
+      <header class="topbar glass">
+        <div class="brand">
+          <div class="brand-hex" aria-hidden="true"></div>
+          <div class="brand-text">
+            <h1>MikroTik Packet Flow 3D</h1>
+            <span class="subtitle">hAP ax² (IPQ-6010 + QCA8075) • RouterOS v7</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="debug-badge" class="badge-debug hidden">DEBUG ANCHORS</span>
+          <button id="btn-autofocus" class="btn-chip active" type="button" aria-pressed="true" title="Automatické sledování kamery za paketem">Auto-Focus</button>
+          <button id="btn-reset-view" class="btn-chip" type="button" title="Resetovat kameru a rozložení">Reset</button>
+        </div>
+      </header>
+
+      <!-- Explode Dock inside 3D Viewport -->
+      <div class="explode-dock glass">
+        <button id="btn-assembled" class="btn-preset" type="button">Složený</button>
+        <div class="slider-wrap">
+          <label for="explode-slider" class="sr-only">Míra rozložení šasi routeru</label>
+          <input id="explode-slider" type="range" min="0" max="100" step="0.5" value="0" />
+          <span id="explode-value" class="explode-value">0 %</span>
+        </div>
+        <button id="btn-exploded" class="btn-preset" type="button">Rozložený</button>
+      </div>
+    </div>
+
+    <!-- Side / Bottom Educational Panel -->
+    <aside id="control-panel" class="panel glass">
+      <div class="panel-header">
+        <div>
+          <h2>RouterOS v7 Packet Flow</h2>
+          <p class="panel-sub" id="panel-status">Milník A: Kotvy a 3D kostra připraveny</p>
+        </div>
+        <button id="btn-panel-collapse" class="btn-icon mobile-only" type="button" aria-label="Sbalit nebo rozbalit panel">▾</button>
+      </div>
+      <div id="panel-body" class="panel-body">
+        <div class="placeholder-note">
+          Scénáře, interaktivní SVG diagram a Packet Inspector HUD budou doplněny v Milníku C.
+          Pro vizuální kontrolu kotev a normál otevři URL s <code>?debug=anchors</code>.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <div class="loader-title">Načítám 3D scénu…</div>
+        <div class="loader-sub">MikroTik hAP ax² + síťové kotvy</div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div id="progress-text" class="progress-text">0 %</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>

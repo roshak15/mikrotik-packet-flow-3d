@@ -1,0 +1,359 @@
+{
+  "meta": {
+    "source_glb": "assets/mikrotik_hap_ax2_v2.glb",
+    "coordinate_system": "glTF Y-up (+X=Front Logo / Chip Top, +Y=Up, +Z=Front I/O Panel Outward)",
+    "router_dimensions_m": {
+      "x_thickness": 0.037,
+      "y_height": 0.12,
+      "z_depth": 0.101
+    },
+    "rj45_port_facing_axis": "+Z",
+    "rj45_pitch_m": 0.0128
+  },
+  "anchors": {
+    "ether1": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0008,
+        -0.0085,
+        0.047
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "ether1 (WAN / PoE)",
+      "role": "WAN Port",
+      "color": "#f97316",
+      "bbox_min": [
+        -0.006,
+        -0.0142,
+        0.031
+      ],
+      "bbox_max": [
+        0.0076,
+        -0.0028,
+        0.047
+      ]
+    },
+    "ether2": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0008,
+        0.0043,
+        0.047
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "ether2 (LAN 1 – PC)",
+      "role": "LAN Port",
+      "color": "#3b82f6",
+      "bbox_min": [
+        -0.006,
+        -0.0014,
+        0.031
+      ],
+      "bbox_max": [
+        0.0076,
+        0.01,
+        0.047
+      ]
+    },
+    "ether3": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0008,
+        0.0171,
+        0.047
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "ether3 (LAN 2 – NAS)",
+      "role": "LAN Port",
+      "color": "#10b981",
+      "bbox_min": [
+        -0.006,
+        0.0114,
+        0.031
+      ],
+      "bbox_max": [
+        0.0076,
+        0.0228,
+        0.047
+      ]
+    },
+    "ether4": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0008,
+        0.0299,
+        0.047
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "ether4 (LAN 3)",
+      "role": "LAN Port",
+      "color": "#64748b",
+      "bbox_min": [
+        -0.006,
+        0.0242,
+        0.031
+      ],
+      "bbox_max": [
+        0.0076,
+        0.0356,
+        0.047
+      ]
+    },
+    "ether5": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0008,
+        0.0427,
+        0.047
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "ether5 (LAN 4)",
+      "role": "LAN Port",
+      "color": "#64748b",
+      "bbox_min": [
+        -0.006,
+        0.037,
+        0.031
+      ],
+      "bbox_max": [
+        0.0076,
+        0.0484,
+        0.047
+      ]
+    },
+    "magnetics": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0063,
+        0.0043,
+        0.024
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "LAN Magnetics (Transformátory)",
+      "role": "L1 Magnetics",
+      "color": "#38bdf8"
+    },
+    "magnetics_ether1": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0063,
+        -0.0085,
+        0.024
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "Magnetics ether1",
+      "role": "L1 Magnetics",
+      "color": "#38bdf8"
+    },
+    "magnetics_ether2": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0063,
+        0.0043,
+        0.024
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "Magnetics ether2",
+      "role": "L1 Magnetics",
+      "color": "#38bdf8"
+    },
+    "magnetics_ether3": {
+      "parent": "IO_Panel_Ports",
+      "position": [
+        0.0063,
+        0.0171,
+        0.024
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "Magnetics ether3",
+      "role": "L1 Magnetics",
+      "color": "#38bdf8"
+    },
+    "qca8075_phy": {
+      "parent": "SoC_And_RF_Chips",
+      "position": [
+        0.0042,
+        0.017,
+        0.0095
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "QCA8075 (5×1G PHY)",
+      "role": "Gigabit PHY",
+      "color": "#06b6d4",
+      "bbox_min": [
+        0.0028,
+        0.01177,
+        0.00427
+      ],
+      "bbox_max": [
+        0.0028,
+        0.02222,
+        0.01472
+      ]
+    },
+    "ipq6010_switch_ppe": {
+      "parent": "SoC_And_RF_Chips",
+      "position": [
+        0.0048,
+        0.00344,
+        -0.0035
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "IPQ-6010 Switch / PPE",
+      "role": "L2 HW Offload Switch",
+      "color": "#22c55e",
+      "bbox_min": [
+        0.0034,
+        -0.00781,
+        -0.01631
+      ],
+      "bbox_max": [
+        0.0034,
+        0.00781,
+        -0.00069
+      ]
+    },
+    "ipq6010_cpu_cores": {
+      "parent": "SoC_And_RF_Chips",
+      "position": [
+        0.0048,
+        -0.0025,
+        -0.01131
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "quaternion": [
+        0.0,
+        0.70711,
+        0.0,
+        0.70711
+      ],
+      "label": "IPQ-6010 ARM CPU (4×864 MHz)",
+      "role": "RouterOS v7 Kernel / Firewall / NAT",
+      "color": "#a855f7",
+      "bbox_min": [
+        0.0034,
+        -0.00781,
+        -0.01631
+      ],
+      "bbox_max": [
+        0.0034,
+        0.00781,
+        -0.00069
+      ]
+    }
+  }
+}
