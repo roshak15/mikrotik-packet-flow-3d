@@ -177,7 +177,7 @@ function resizeViewport() {
 
 function getResponsiveCam(preset) {
   const aspect = Math.max(0.4, viewportWrap.clientWidth / Math.max(1, viewportWrap.clientHeight));
-  const scale = aspect < 1.05 ? 1.28 : 1.0;
+  const scale = aspect < 0.95 ? 1.56 : (aspect < 1.15 ? 1.22 : 1.0);
   const tgt = new THREE.Vector3(...preset.target);
   const pos = new THREE.Vector3(...preset.pos);
   const adj = tgt.clone().add(pos.sub(tgt).multiplyScalar(scale));
