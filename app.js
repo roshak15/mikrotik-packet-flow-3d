@@ -3,8 +3,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-const ASSET_VER = "1";
+const ASSET_VER = "2";
 const ROUTER_GLB_URL = `./assets/mikrotik_hap_ax2_v2.glb?v=${ASSET_VER}`;
+const PC_GLB_URL = `./assets/desktop_pc.glb?v=${ASSET_VER}`;
+const NAS_GLB_URL = `./assets/lan_nas.glb?v=${ASSET_VER}`;
+const ISP_GLB_URL = `./assets/internet_node.glb?v=${ASSET_VER}`;
+const PLUG_GLB_URL = `./assets/rj45_plug.glb?v=${ASSET_VER}`;
 const ANCHORS_URL = `./anchors.json?v=${ASSET_VER}`;
 
 const ANIM_START = 1 / 24;
@@ -13,39 +17,63 @@ const ANIM_END = 40 / 24;
 const URL_PARAMS = new URLSearchParams(window.location.search);
 const DEBUG_ANCHORS = URL_PARAMS.get("debug") === "anchors";
 
-// Diorama device layout around the vertical Tower Case MikroTik hAP ax² (at 0,0,0)
+// Diorama device placement around vertical Tower Case MikroTik hAP ax² (origin)
 const DEVICE_LAYOUT = {
   internet_node: {
-    pos: [-0.30, 0, 0.08],
-    rotY: 0.42,
+    url: ISP_GLB_URL,
+    pos: [-0.28, 0, 0.10],
+    rotY: -0.18,
     label: "Internet / ISP",
     ip: "1.1.1.1",
     color: "#f97316",
-    size: [0.14, 0.18, 0.14],
-    localAnchor: [0.072, 0.045, 0.0],
-    localNormal: [1, 0, 0],
+    labelHeight: 0.205,
   },
   lan_nas: {
-    pos: [0.26, 0, 0.20],
-    rotY: -0.58,
+    url: NAS_GLB_URL,
+    pos: [0.17, 0, 0.28],
+    rotY: -0.32,
     label: "LAN NAS (ether3)",
     ip: "192.168.88.20",
     color: "#10b981",
-    size: [0.10, 0.14, 0.15],
-    localAnchor: [-0.052, 0.042, -0.02],
-    localNormal: [-1, 0, 0],
+    labelHeight: 0.165,
   },
   desktop_pc: {
-    pos: [0.34, 0, -0.05],
-    rotY: -0.32,
+    url: PC_GLB_URL,
+    pos: [0.35, 0, 0.08],
+    rotY: 0.62,
     label: "Desktop PC (ether2)",
     ip: "192.168.88.10",
     color: "#3b82f6",
-    size: [0.11, 0.24, 0.22],
-    localAnchor: [-0.058, 0.055, 0.07],
-    localNormal: [-1, 0, 0],
+    labelHeight: 0.268,
   },
 };
+
+const CABLE_SPECS = [
+  {
+    id: "wan_cable",
+    fromAnchor: "ether1",
+    toAnchor: "internet_node_rj45",
+    color: 0xf97316,
+    sag: 0.036,
+    midBias: [-0.04, 0.0, 0.06],
+  },
+  {
+    id: "pc_cable",
+    fromAnchor: "ether2",
+    toAnchor: "desktop_pc_rj45",
+    color: 0x3b82f6,
+    sag: 0.032,
+    midBias: [0.06, -0.005, 0.08],
+  },
+  {
+    id: "nas_cable",
+    fromAnchor: "ether3",
+    toAnchor: "lan_nas_rj45",
+    color: 0x10b981,
+    sag: 0.028,
+    midBias: [0.015, -0.008, 0.02],
+  },
+];
 
 // DOM references
 const appEl = document.getElementById("app");
@@ -57,6 +85,7 @@ const debugBadge = document.getElementById("debug-badge");
 const loadingOverlay = document.getElementById("loading-overlay");
 const progressFill = document.getElementById("progress-fill");
 const progressText = document.getElementById("progress-text");
+const panelStatus = document.getElementById("panel-status");
 
 const explodeSlider = document.getElementById("explode-slider");
 const explodeValue = document.getElementById("explode-value");
@@ -89,13 +118,13 @@ scene.environmentIntensity = 0.72;
 pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.004, 25);
-const DEFAULT_CAM = { pos: [0.16, 0.34, 0.68], target: [0.02, 0.085, 0.05] };
+const DEFAULT_CAM = { pos: [0.14, 0.34, 0.72], target: [0.03, 0.085, 0.08] };
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
-controls.minDistance = 0.07;
-controls.maxDistance = 1.8;
+controls.minDistance = 0.06;
+controls.maxDistance = 1.9;
 controls.maxPolarAngle = Math.PI * 0.49;
 
 function resizeViewport() {
@@ -108,7 +137,7 @@ function resizeViewport() {
 
 function getResponsiveCam(preset) {
   const aspect = Math.max(0.4, viewportWrap.clientWidth / Math.max(1, viewportWrap.clientHeight));
-  const scale = aspect < 1.05 ? 1.25 : 1.0;
+  const scale = aspect < 1.05 ? 1.28 : 1.0;
   const tgt = new THREE.Vector3(...preset.target);
   const pos = new THREE.Vector3(...preset.pos);
   const adj = tgt.clone().add(pos.sub(tgt).multiplyScalar(scale));
@@ -122,7 +151,7 @@ controls.target.copy(initCam.target);
 controls.update();
 
 // Lighting
-scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x1b2230, 0.65));
+scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x1b2230, 0.68));
 
 const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
 keyLight.position.set(0.55, 0.85, 0.65);
@@ -130,7 +159,7 @@ keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
 keyLight.shadow.camera.near = 0.05;
 keyLight.shadow.camera.far = 3.0;
-const s = 0.58;
+const s = 0.62;
 keyLight.shadow.camera.left = -s;
 keyLight.shadow.camera.right = s;
 keyLight.shadow.camera.top = s;
@@ -143,22 +172,22 @@ const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.35);
 rimLight.position.set(-0.55, 0.42, -0.48);
 scene.add(rimLight);
 
-const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.72);
+const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.75);
 fillLight.position.set(-0.35, 0.25, 0.55);
 scene.add(fillLight);
 
 // Diorama Studio Floor
-const floorGeo = new THREE.CircleGeometry(0.85, 72);
+const floorGeo = new THREE.CircleGeometry(0.92, 72);
 floorGeo.rotateX(-Math.PI / 2);
 const floorMesh = new THREE.Mesh(floorGeo, new THREE.ShadowMaterial({ opacity: 0.4 }));
 floorMesh.position.y = -0.001;
 floorMesh.receiveShadow = true;
 scene.add(floorMesh);
 
-const gridHelper = new THREE.PolarGridHelper(0.68, 12, 6, 72, 0x2a3950, 0x172030);
+const gridHelper = new THREE.PolarGridHelper(0.74, 12, 6, 72, 0x2a3950, 0x172030);
 gridHelper.position.y = -0.0015;
 gridHelper.material.transparent = true;
-gridHelper.material.opacity = 0.45;
+gridHelper.material.opacity = 0.44;
 scene.add(gridHelper);
 
 // State
@@ -170,72 +199,35 @@ let targetExplode = 0.0;
 let isScrubbingSlider = false;
 let autoFocusEnabled = true;
 
-const anchorObjects = new Map(); // name -> { obj: Object3D, normal: Vector3, label, color }
-const debugItems = [];           // { obj, el }
-const deviceTags = [];           // { obj, el }
+// Dirty-flag cable rebuild state (max 1x per rAF when |Δexplode| > 0.002)
+let lastCableExplode = -999;
+let cablesDirty = true;
 
-// Create temporary procedural placeholders for Milestone A (replaced by Colab GLBs in Milestone B)
-function buildProceduralPlaceholders() {
-  Object.entries(DEVICE_LAYOUT).forEach(([key, cfg]) => {
-    const group = new THREE.Group();
-    group.name = `Placeholder_${key}`;
-    group.position.set(...cfg.pos);
-    group.rotation.y = cfg.rotY;
+const anchorObjects = new Map(); // name -> { obj: Object3D, localNormal: Vector3, label, color }
+const cableRuntime = new Map();  // cableId -> { spec, plugA, plugB, endA, endB, mesh, curve }
+const debugItems = [];
+const deviceTags = [];
+const gltfLoader = new GLTFLoader();
 
-    const [sx, sy, sz] = cfg.size;
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(sx, sy, sz),
-      new THREE.MeshStandardMaterial({
-        color: 0x1e2533,
-        roughness: 0.45,
-        metalness: 0.25,
-      })
-    );
-    body.position.y = sy * 0.5;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    group.add(body);
-
-    const accentStrip = new THREE.Mesh(
-      new THREE.BoxGeometry(sx + 0.002, 0.006, sz + 0.002),
-      new THREE.MeshStandardMaterial({
-        color: cfg.color,
-        emissive: cfg.color,
-        emissiveIntensity: 0.85,
-        roughness: 0.2,
-      })
-    );
-    accentStrip.position.y = sy - 0.012;
-    group.add(accentStrip);
-
-    // Anchor_RJ45 child
-    const rjAnchor = new THREE.Object3D();
-    rjAnchor.name = `${key}_rj45`;
-    rjAnchor.position.set(...cfg.localAnchor);
-    group.add(rjAnchor);
-    anchorObjects.set(`${key}_rj45`, {
-      obj: rjAnchor,
-      normal: new THREE.Vector3(...cfg.localNormal).normalize(),
-      label: `${key} RJ45`,
-      color: cfg.color,
-    });
-
-    // Label top anchor
-    const labelAnchor = new THREE.Object3D();
-    labelAnchor.position.set(0, sy + 0.025, 0);
-    group.add(labelAnchor);
-
-    const tagEl = document.createElement("div");
-    tagEl.className = "device-tag";
-    tagEl.innerHTML = `<span>${cfg.label}</span><span class="ip">${cfg.ip}</span>`;
-    labelsLayer.appendChild(tagEl);
-    deviceTags.push({ obj: labelAnchor, el: tagEl });
-
-    scene.add(group);
+function loadGLBAsync(url) {
+  return new Promise((resolve, reject) => {
+    gltfLoader.load(url, resolve, undefined, reject);
   });
 }
 
-// Deterministic explode scrubbing (copied from hardened mikrotik-hap-ax2-3d)
+// Compute world position & outward unit normal for any registered anchor
+const _tmpQuat = new THREE.Quaternion();
+function getAnchorWorldPose(anchorName, outPos = new THREE.Vector3(), outNormal = new THREE.Vector3()) {
+  const info = anchorObjects.get(anchorName);
+  if (!info) return null;
+  info.obj.updateWorldMatrix(true, false);
+  info.obj.getWorldPosition(outPos);
+  info.obj.getWorldQuaternion(_tmpQuat);
+  outNormal.copy(info.localNormal).applyQuaternion(_tmpQuat).normalize();
+  return { pos: outPos, normal: outNormal };
+}
+
+// Deterministic explode scrubbing + dirty flag for dynamic cables
 function applyExplode(value01, syncSlider = true) {
   explodeProgress = THREE.MathUtils.clamp(value01, 0, 1);
   if (mixer && animActions.length > 0) {
@@ -252,6 +244,10 @@ function applyExplode(value01, syncSlider = true) {
   const floorY = THREE.MathUtils.lerp(-0.001, -0.032, explodeProgress);
   floorMesh.position.y = floorY;
   gridHelper.position.y = floorY - 0.0005;
+
+  if (Math.abs(explodeProgress - lastCableExplode) > 0.002) {
+    cablesDirty = true;
+  }
 
   const pct = Math.round(explodeProgress * 100);
   if (syncSlider && !isScrubbingSlider) {
@@ -301,10 +297,27 @@ function patchRouterMaterials(root) {
   });
 }
 
-// Instantiate anchors.json as Object3D children of moving router nodes + optional ?debug=anchors visuals
+function prepareDeviceShadows(root) {
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    let isTranslucent = false;
+    mats.forEach((m) => {
+      if (!m) return;
+      if (m.transparent || (m.opacity !== undefined && m.opacity < 0.95)) {
+        isTranslucent = true;
+        m.depthWrite = false;
+      }
+    });
+    obj.castShadow = !isTranslucent;
+    obj.receiveShadow = !isTranslucent;
+    if (isTranslucent) obj.renderOrder = 3;
+  });
+}
+
+// Instantiate router anchors from anchors.json onto moving router nodes
 function attachRouterAnchors(root, anchorsData) {
-  const entries = Object.entries(anchorsData.anchors || {});
-  entries.forEach(([name, spec]) => {
+  Object.entries(anchorsData.anchors || {}).forEach(([name, spec]) => {
     const parentNode = root.getObjectByName(spec.parent) || root;
     const anchorObj = new THREE.Object3D();
     anchorObj.name = `Anchor_${name}`;
@@ -314,18 +327,22 @@ function attachRouterAnchors(root, anchorsData) {
     }
     parentNode.add(anchorObj);
 
-    const normalVec = new THREE.Vector3(...(spec.normal || [0, 0, 1])).normalize();
+    // Since anchorObj.quaternion already aligns local +Z with spec.normal (or identity for +Z ports),
+    // compute local normal so world normal = localNormal rotated by anchorObj world quaternion.
+    const desiredParentNormal = new THREE.Vector3(...(spec.normal || [0, 0, 1])).normalize();
+    const invQ = anchorObj.quaternion.clone().invert();
+    const localNormal = desiredParentNormal.clone().applyQuaternion(invQ).normalize();
+
     anchorObjects.set(name, {
       obj: anchorObj,
-      normal: normalVec,
+      localNormal,
       label: spec.label || name,
       color: spec.color || "#38bdf8",
     });
   });
 
-  // Router label tag
   const routerTagAnchor = new THREE.Object3D();
-  routerTagAnchor.position.set(0, 0.148, 0);
+  routerTagAnchor.position.set(0, 0.152, 0);
   root.add(routerTagAnchor);
   const rTag = document.createElement("div");
   rTag.className = "device-tag";
@@ -334,9 +351,95 @@ function attachRouterAnchors(root, anchorsData) {
   deviceTags.push({ obj: routerTagAnchor, el: rTag });
 }
 
+// Position an RJ45 plug clone so its internal Anchor_RJ45 lands flush on target anchor with +Z along outward normal
+const _zAxis = new THREE.Vector3(0, 0, 1);
+function createAlignedPlug(plugTemplate, accentColorHex) {
+  const wrapper = new THREE.Group();
+  const clone = plugTemplate.clone(true);
+  clone.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const newMats = mats.map((m) => {
+      if (!m) return m;
+      const cm = m.clone();
+      if (cm.name === "RJ45_Accent_Collar") {
+        cm.color.setHex(accentColorHex);
+      }
+      if (cm.transparent || cm.opacity < 0.95) {
+        cm.depthWrite = false;
+      }
+      return cm;
+    });
+    obj.material = Array.isArray(obj.material) ? newMats : newMats[0];
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+  });
+
+  // Offset clone inside wrapper so Anchor_RJ45 sits at wrapper local origin (0,0,0)
+  const aRj45 = clone.getObjectByName("Anchor_RJ45");
+  if (aRj45) {
+    clone.position.copy(aRj45.position).negate();
+  }
+  wrapper.add(clone);
+  const aCableEnd = clone.getObjectByName("Anchor_Cable_End");
+  return { wrapper, cableEndObj: aCableEnd || wrapper };
+}
+
+function alignPlugToAnchor(plugObj, worldPos, worldNormal) {
+  plugObj.position.copy(worldPos);
+  plugObj.quaternion.setFromUnitVectors(_zAxis, worldNormal);
+  plugObj.updateMatrixWorld(true);
+}
+
+// Build / rebuild all 3 dynamic cables (max 1x per rAF when cablesDirty is true)
+const _pA = new THREE.Vector3();
+const _nA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _nB = new THREE.Vector3();
+const _eA = new THREE.Vector3();
+const _eB = new THREE.Vector3();
+
+function rebuildDynamicCables() {
+  if (!cablesDirty || cableRuntime.size === 0) return;
+  cablesDirty = false;
+  lastCableExplode = explodeProgress;
+
+  cableRuntime.forEach((entry) => {
+    const poseA = getAnchorWorldPose(entry.spec.fromAnchor, _pA, _nA);
+    const poseB = getAnchorWorldPose(entry.spec.toAnchor, _pB, _nB);
+    if (!poseA || !poseB) return;
+
+    alignPlugToAnchor(entry.plugA.wrapper, poseA.pos, poseA.normal);
+    alignPlugToAnchor(entry.plugB.wrapper, poseB.pos, poseB.normal);
+
+    entry.plugA.cableEndObj.getWorldPosition(_eA);
+    entry.plugB.cableEndObj.getWorldPosition(_eB);
+
+    const dist = _eA.distanceTo(_eB);
+    const lead = Math.min(0.055, Math.max(0.025, dist * 0.22));
+
+    const ctrl1 = _eA.clone().addScaledVector(poseA.normal, lead);
+    const ctrl2 = _eB.clone().addScaledVector(poseB.normal, lead);
+    const mid = ctrl1.clone().lerp(ctrl2, 0.5);
+    mid.y = Math.max(0.008, Math.min(ctrl1.y, ctrl2.y) - entry.spec.sag);
+    if (entry.spec.midBias) {
+      mid.x += entry.spec.midBias[0];
+      mid.y = Math.max(0.008, mid.y + entry.spec.midBias[1]);
+      mid.z += entry.spec.midBias[2];
+    }
+
+    const curve = new THREE.CatmullRomCurve3([_eA.clone(), ctrl1, mid, ctrl2, _eB.clone()]);
+    const newGeo = new THREE.TubeGeometry(curve, 28, 0.0022, 8, false);
+    const oldGeo = entry.mesh.geometry;
+    entry.mesh.geometry = newGeo;
+    if (oldGeo) oldGeo.dispose();
+    entry.curve = curve;
+  });
+}
+
 function buildDebugAnchorHelpers() {
   if (!DEBUG_ANCHORS) return;
-  const sphereGeo = new THREE.SphereGeometry(0.0032, 16, 12);
+  const sphereGeo = new THREE.SphereGeometry(0.0034, 16, 12);
 
   anchorObjects.forEach((info, name) => {
     const col = new THREE.Color(info.color);
@@ -348,12 +451,12 @@ function buildDebugAnchorHelpers() {
     info.obj.add(sphere);
 
     const arrow = new THREE.ArrowHelper(
-      info.normal.clone().normalize(),
+      info.localNormal.clone().normalize(),
       new THREE.Vector3(0, 0, 0),
-      0.024,
+      0.028,
       col.getHex(),
-      0.006,
-      0.004
+      0.007,
+      0.0045
     );
     arrow.renderOrder = 999;
     info.obj.add(arrow);
@@ -367,51 +470,115 @@ function buildDebugAnchorHelpers() {
   });
 }
 
-// Load router GLB + anchors.json
+// Initialize scene and load all 5 GLB assets + anchors.json
 async function init() {
-  buildProceduralPlaceholders();
+  let loadedSteps = 0;
+  const totalSteps = 6;
+  function bumpProgress(msg) {
+    loadedSteps += 1;
+    const pct = Math.round((loadedSteps / totalSteps) * 100);
+    progressFill.style.width = `${pct}%`;
+    progressText.textContent = `${pct} % — ${msg}`;
+  }
 
-  const anchorsResp = await fetch(ANCHORS_URL);
-  const anchorsData = await anchorsResp.json();
+  try {
+    const anchorsData = await fetch(ANCHORS_URL).then((r) => r.json());
+    bumpProgress("anchors.json");
 
-  const loader = new GLTFLoader();
-  loader.load(
-    ROUTER_GLB_URL,
-    (gltf) => {
-      routerRoot = gltf.scene;
-      scene.add(routerRoot);
-      patchRouterMaterials(routerRoot);
-      attachRouterAnchors(routerRoot, anchorsData);
+    const routerGltf = await loadGLBAsync(ROUTER_GLB_URL);
+    routerRoot = routerGltf.scene;
+    scene.add(routerRoot);
+    patchRouterMaterials(routerRoot);
+    attachRouterAnchors(routerRoot, anchorsData);
 
-      if (gltf.animations && gltf.animations.length > 0) {
-        mixer = new THREE.AnimationMixer(routerRoot);
-        animActions = gltf.animations.map((clip) => {
-          const action = mixer.clipAction(clip);
-          action.setLoop(THREE.LoopRepeat, Infinity);
-          action.enabled = true;
-          action.paused = true;
-          action.play();
-          return action;
+    if (routerGltf.animations && routerGltf.animations.length > 0) {
+      mixer = new THREE.AnimationMixer(routerRoot);
+      animActions = routerGltf.animations.map((clip) => {
+        const action = mixer.clipAction(clip);
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.enabled = true;
+        action.paused = true;
+        action.play();
+        return action;
+      });
+    }
+    bumpProgress("MikroTik hAP ax²");
+
+    // Load 3 diorama device GLBs
+    for (const [key, cfg] of Object.entries(DEVICE_LAYOUT)) {
+      const gltf = await loadGLBAsync(cfg.url);
+      const devRoot = gltf.scene;
+      devRoot.name = `Device_${key}`;
+      devRoot.position.set(...cfg.pos);
+      devRoot.rotation.y = cfg.rotY;
+      prepareDeviceShadows(devRoot);
+      scene.add(devRoot);
+      devRoot.updateMatrixWorld(true);
+
+      const rjAnchor = devRoot.getObjectByName("Anchor_RJ45");
+      if (rjAnchor) {
+        // Empty's local +Z in glTF points outward from the port!
+        anchorObjects.set(`${key}_rj45`, {
+          obj: rjAnchor,
+          localNormal: new THREE.Vector3(0, 0, 1),
+          label: `${cfg.label} RJ45`,
+          color: cfg.color,
         });
       }
 
-      buildDebugAnchorHelpers();
-      applyExplode(DEBUG_ANCHORS ? 0.75 : 0.0, true);
-      targetExplode = DEBUG_ANCHORS ? 0.75 : 0.0;
-      loadingOverlay.classList.add("done");
-    },
-    (xhr) => {
-      if (xhr.total > 0) {
-        const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-        progressFill.style.width = `${pct}%`;
-        progressText.textContent = `${pct} %`;
-      }
-    },
-    (err) => {
-      console.error("Chyba načítání GLB:", err);
-      progressText.textContent = "Chyba načítání modelu routeru.";
+      const labelAnchor = new THREE.Object3D();
+      labelAnchor.position.set(0, cfg.labelHeight, 0);
+      devRoot.add(labelAnchor);
+      const tagEl = document.createElement("div");
+      tagEl.className = "device-tag";
+      tagEl.innerHTML = `<span>${cfg.label}</span><span class="ip">${cfg.ip}</span>`;
+      labelsLayer.appendChild(tagEl);
+      deviceTags.push({ obj: labelAnchor, el: tagEl });
+
+      bumpProgress(cfg.label);
     }
-  );
+
+    // Load RJ45 plug template and instantiate dynamic cables
+    const plugGltf = await loadGLBAsync(PLUG_GLB_URL);
+    const plugTemplate = plugGltf.scene;
+    for (const spec of CABLE_SPECS) {
+      const plugA = createAlignedPlug(plugTemplate, spec.color);
+      const plugB = createAlignedPlug(plugTemplate, spec.color);
+      scene.add(plugA.wrapper);
+      scene.add(plugB.wrapper);
+
+      const cableMat = new THREE.MeshStandardMaterial({
+        color: spec.color,
+        roughness: 0.48,
+        metalness: 0.08,
+        emissive: spec.color,
+        emissiveIntensity: 0.14,
+      });
+      const cableMesh = new THREE.Mesh(new THREE.BufferGeometry(), cableMat);
+      cableMesh.name = `Cable_${spec.id}`;
+      cableMesh.castShadow = true;
+      cableMesh.receiveShadow = true;
+      scene.add(cableMesh);
+
+      cableRuntime.set(spec.id, { spec, plugA, plugB, mesh: cableMesh, curve: null });
+    }
+    bumpProgress("RJ45 kabely");
+
+    buildDebugAnchorHelpers();
+    const initialExplode = DEBUG_ANCHORS ? 0.75 : 0.0;
+    targetExplode = initialExplode;
+    applyExplode(initialExplode, true);
+    cablesDirty = true;
+    rebuildDynamicCables();
+
+    if (panelStatus) {
+      panelStatus.textContent = "Milník B: 4 dioramové GLB modely a dynamické kabely aktivní";
+    }
+    loadingOverlay.classList.add("done");
+  } catch (err) {
+    console.error("Chyba inicializace 3D scény:", err);
+    progressText.textContent = "Chyba při načítání 3D modelů.";
+  }
 }
 
 // Slider & UI Controls
@@ -482,6 +649,9 @@ function animate() {
     } else if (diff !== 0) {
       applyExplode(targetExplode, true);
     }
+  }
+  if (cablesDirty) {
+    rebuildDynamicCables();
   }
   controls.update();
   renderer.render(scene, camera);
